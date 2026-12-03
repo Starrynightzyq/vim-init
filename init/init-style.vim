@@ -59,7 +59,7 @@ set t_Co=256
 color seoul256
 
 " front
-set guifont=Monosapce\ 12
+set guifont=Monospace\ 12
 
 " 关闭鼠标
 set mouse=
@@ -313,3 +313,5 @@ if has('autocmd')
   autocmd GUIEnter * set visualbell t_vb=
 endif
 
+" 动态显示滚动条
+autocmd CursorMoved,CursorMovedI * if &wrap == 0 && winwidth(0) < line('$') | set guioptions+=b | else | set guioptions-=b | endif

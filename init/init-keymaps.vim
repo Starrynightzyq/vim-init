@@ -380,6 +380,10 @@ map <F5> :RtlTree<CR>
 " 				\ '<root>' <cr>
 " endif
 
+" table contents are aligned and separated by 1 space
+" Ctrl+V
+" :Tabspace
+
 "----------------------------------------------------------------------
 " verilog format
 "----------------------------------------------------------------------
@@ -500,7 +504,8 @@ func! SChangeCaseComplete()
   endif
 
   while i < strlen(word)
-    if char2nr(word[i]) >= 97 && char2nr(word[i]) <= 122
+  " 判断是否为小写字母 or 0~9
+    if (char2nr(word[i]) >= 97 && char2nr(word[i]) <= 122) || (char2nr(word[i]) >= 48 && char2nr(word[i]) <= 57)
       let az_ = az_.word[i]
       let aZ  = flag ? aZ.toupper(word[i]) : aZ.word[i]
       let flag = 0
@@ -522,6 +527,7 @@ func! SChangeCaseComplete()
   call add(arr, {'word': az_})
   call add(arr, {'word': toupper(az_)})
   call add(arr, {'word': aZ})
+  call add(arr, {'word': substitute(word, '_', ' ', 'g')})
   call complete(col('.') - strlen(word), arr)
   return ''
 endfunc

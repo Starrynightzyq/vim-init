@@ -178,6 +178,7 @@ augroup InitFileTypesGroup
 	au BufNewFile,BufRead *.asc setlocal filetype=asciidoc
 	au BufNewFile,BufRead *.vl setlocal filetype=verilog
 	au BufNewFile,BufRead *.vh setlocal filetype=verilog
+	au BufNewFile,BufRead *.v setlocal filetype=verilog
 
 augroup END
 

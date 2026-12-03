@@ -632,6 +632,10 @@ let g:NERDSpaceDelims = 1
 " 关闭Python特殊注释分支，统一通用规则，消除双空格bug
 let g:NERDAltDelims_python = 1
 
+" indentLine, 显示缩进对齐线
+let g:indentLine_defaultGroup = 'SpecialKey'
+let g:indentLine_char_list = ['|', '¦', '┆', '┊']
+
 " "语法检查插件配置
 " set statusline+=%#warningmsg#
 " set statusline+=%{SyntasticStatuslineFlag()}
