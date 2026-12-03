@@ -606,18 +606,20 @@ endif
 "----------------------------------------------------------------------
 Plug 'Starrynightzyq/automatic-verilog'
 Plug 'vim-scripts/AutoComplPop'       "自动补全窗口弹出
-" Plug 'vim-syntastic/syntastic'        "语法检查
+"" Plug 'vim-syntastic/syntastic'        "语法检查
 Plug 'preservim/nerdcommenter'        "自动注释
 Plug 'tpope/vim-surround'             "surround
-" Plug 'ludovicchabant/vim-gutentags'   "auto catgs
+"" Plug 'ludovicchabant/vim-gutentags'   "auto catgs
 Plug 'iamcco/mathjax-support-for-mkdp' "markdown
 Plug 'iamcco/markdown-preview.vim'    "markdown
-" Plug 'davidhalter/jedi-vim'           "自动补全 python
+"" Plug 'davidhalter/jedi-vim'           "自动补全 python
 Plug 'beikome/cosme.vim'              "cosme 主题
 Plug 'junegunn/seoul256.vim'          "seoul256 主题
 Plug 'junegunn/vim-easy-align'          "verilog align
 Plug 'dhruvasagar/vim-table-mode'       "automatic table creator, \tm
 Plug 'yuttie/comfortable-motion.vim'    "平滑滚动
+Plug 'Yggdroot/indentLine'    "display thin vertical lines
+
 
 "----------------------------------------------------------------------
 " vim-smooth-scroll
@@ -633,6 +635,7 @@ let g:NERDSpaceDelims = 1
 let g:NERDAltDelims_python = 1
 
 " indentLine, 显示缩进对齐线
+let g:indentLine_enabled = 1
 let g:indentLine_defaultGroup = 'SpecialKey'
 let g:indentLine_char_list = ['|', '¦', '┆', '┊']
 
