@@ -285,7 +285,7 @@ let g:verilog_indent_width = 3     " 默认值 4
 | `;i` | 声明为 `input x,` |
 | `;ow` / `;dor` | 声明为 `output wire x,` / `output reg x,` |
 | `<F6>` ~ `<F9>` | 对齐（同[对齐与表格](#对齐与表格)） |
-| `:Vdfmt` | 选中多行后：把 `input wire`、`output reg`、`wire [`、`reg  [` 等写法规范化，去掉 `[ ]` 内多余空格，再用 Tabularize 对齐信号名列与 `;`/`,` 列 |
+| `:Vdfmt` | 选中多行后：把 `input wire`、`output reg`、`wire [`、`reg  [` 等写法规范化，去掉 `[ ]` 内多余空格，再对齐「类型列 / 信号名列 / `,` `;` 列」；缩进跟随 `g:verilog_indent_width`，`//` 注释不参与对齐、原样保留 |
 | `:Tabspace` | 选中多行后：用 Tabularize 按"空格+非空格"边界对齐（`Tabularize / [^ ]/l0`） |
 | `:NC [起始号]` | 在第一个或某列插入递增序号（默认从 0 开始），用于批量生成例化名/位号 |
 
@@ -326,7 +326,7 @@ let g:verilog_indent_width = 3     " 默认值 4
 | 命令 | 说明 |
 |---|---|
 | `:VerilogIndent [3\|4]` | 设置 Verilog / SystemVerilog 缩进宽度（默认 4 空格），见[Verilog SystemVerilog](#verilog-systemverilog) |
-| `:Vdfmt` | Verilog 信号声明规范化 + 对齐（可视范围） |
+| `:Vdfmt` | Verilog 信号声明规范化 + 对齐（可视范围，也可用 `:10,20Vdfmt` 指定范围）；纯注释行、`)` 收尾行不参与 |
 | `:Tabspace` | Tabularize 按空格对齐（可视范围） |
 | `:NC [起始号]` | 选区列插入递增序号 |
 | `:DiffOrig` | 新开分屏与原文件做 diff，看当前改动 |

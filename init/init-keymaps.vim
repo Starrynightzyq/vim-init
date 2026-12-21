@@ -371,66 +371,129 @@ map <F5> :RtlTree<CR>
 "----------------------------------------------------------------------
 " verilog format
 "----------------------------------------------------------------------
-command! -range -nargs=0 Vdfmt call FormatVerilogSignalDeclaration()
+command! -range -nargs=0 Vdfmt call FormatVerilogSignalDeclaration(<line1>, <line2>)
 
-function! FormatVerilogSignalDeclaration()
-    " 获取 visual 选区
-    let start_pos = getpos("'<")
-    let end_pos = getpos("'>")
+" 把一行拆成 [代码, 注释]：注释保留原文（含开头的 //），代码去掉尾部空白；
+" 没有注释时注释部分返回空串
+function! s:VdfmtSplit(line) abort
+    let idx = stridx(a:line, '//')
+    if idx < 0
+        return [a:line, '']
+    elseif idx == 0
+        return ['', a:line]
+    endif
+    return [substitute(a:line[: idx - 1], '\s\+$', '', ''), a:line[idx :]]
+endfunction
 
-    " 获取选中的所有行
-    let lines = getline(start_pos[1], end_pos[1])
+" 是否是 Vdfmt 要整理的信号声明行
+function! s:VdfmtIsDecl(code) abort
+    return a:code =~# '^\s*\%(wire\|reg\|logic\|input\|output\|inout\)\>'
+endfunction
 
-    " 步骤1：将每一行行首的第一个 wire 或 reg 前面的空格替换为 3 个空格
+function! FormatVerilogSignalDeclaration(...) abort
+    " 要处理的行范围：优先用 :Vdfmt 带进来的 range，没有则退回 visual 标记
+    if a:0 >= 2
+        let start = a:1
+        let end = a:2
+    else
+        let start = getpos("'<")[1]
+        let end = getpos("'>")[1]
+    endif
+    if start > end
+        let [start, end] = [end, start]
+    endif
+    if start < 1 || end < 1
+        return
+    endif
+
+    " 缩进宽度跟随全局配置（默认 4 空格，见 init-tabsize.vim 的 g:verilog_indent_width）
+    let indent = repeat(' ', get(g:, 'verilog_indent_width', 4))
+    if empty(indent)
+        let indent = '    '
+    endif
+
+    let lines = getline(start, end)
+    let newlines = copy(lines)
+    let items = []
+
+    " 逐行拆出注释：后续的规范化与对齐只作用于代码部分，
+    " 注释里的 , ; [ ] 以及 wire/reg 等字样不会被当成代码处理
     for i in range(len(lines))
-        let line = lines[i]
-        let new_line = substitute(line, '^\s*\(wire\|reg\)', '   \1', '')
-        let lines[i] = new_line
-    endfor
+        let [code, comment] = s:VdfmtSplit(lines[i])
+        if !s:VdfmtIsDecl(code)
+            continue
+        endif
 
-    " 步骤2：将每一行行首的第一个 input 或 output 或 inout 前面的空格替换为 3 个空格
-    for i in range(len(lines))
-        let line = lines[i]
-        let new_line = substitute(line, '^\s*\(input\|output\|inout\)', '   \1', '')
-        let lines[i] = new_line
-    endfor
+        " 步骤1：行首缩进统一为 indent 个空格
+        let code = substitute(code,
+                    \ '^\s*\(wire\|reg\|logic\|input\|output\|inout\)', indent . '\1', '')
 
-    " 步骤3：对齐 'wire' 或 'reg'
-    for i in range(len(lines))
-        let line = lines[i]
-        let new_line1 = substitute(line, 'input\s\+wire', 'input  wire', '')
-        let new_line2 = substitute(new_line1, 'output\s\+wire', 'output wire', '')
-        let new_line3 = substitute(new_line2, 'output\s\+reg', 'output reg', '')
-        let lines[i] = new_line3
-    endfor
+        " 步骤2：关键字之间的空格对齐
+        let code = substitute(code, 'input\s\+wire', 'input  wire', '')
+        let code = substitute(code, 'output\s\+wire', 'output wire', '')
+        let code = substitute(code, 'output\s\+reg', 'output reg', '')
+        let code = substitute(code, 'wire\s\+\[', 'wire [', '')
+        let code = substitute(code, 'reg\s\+\[', 'reg  [', '')
+        let code = substitute(code, 'logic\s\+\[', 'logic [', '')
 
-    " 步骤4：对齐 '['
-    for i in range(len(lines))
-        let line = lines[i]
-        let new_line1 = substitute(line, 'wire\s\+\[', 'wire [', '')
-        let new_line2 = substitute(new_line1, 'reg\s\+\[', 'reg  [', '')
-        let lines[i] = new_line2
-    endfor
-
-    " 步骤5：删除 '[' 与 ']' 之间的空格
-    for i in range(len(lines))
-        let line = lines[i]
-        let line = substitute(line, '\[\(\%(\]\@!.\)*\)\]', 
+        " 步骤3：去掉 [ ] 内部的空格
+        let code = substitute(code, '\[\(\%(\]\@!.\)*\)\]',
                     \ '\=printf("[%s]", substitute(submatch(1), " ", "", "g"))', 'g')
-        let lines[i] = line
+
+        " 步骤4：拆出结尾的 ; 或 ,
+        let delim = ''
+        if code =~ '[,;]$'
+            let delim = code[-1:]
+            let code = substitute(code[:-2], '\s\+$', '', '')
+        endif
+
+        " 一行里写了多个声明（如 input wire a, b,）或空行：不参与对齐，保持原样
+        if code =~ ',' || code =~ '^\s*$'
+            continue
+        endif
+
+        let tokens = split(code)
+        if len(tokens) < 2
+            continue
+        endif
+
+        let name = tokens[-1]
+        let type = substitute(code[0 : strlen(code) - strlen(name) - 1], '\s\+$', '', '')
+        if type ==# ''
+            continue
+        endif
+
+        call add(items, {'idx': i, 'type': type, 'name': name,
+                    \ 'delim': delim, 'comment': comment})
     endfor
 
-    " 更新选区中的行
-    call setline(start_pos[1], lines)
+    if empty(items)
+        return
+    endif
 
-    " 步骤6：使用 :Tabularize 按照 wire 或 reg 之后的第一个单词对齐
-    execute "normal! gv"
-    execute ":'<,'>Tabularize /\\(wire\\|reg\\)\\s*\\(\\[.*\\]\\)\\?\\s*\\zs\\w\\+/"
+    " 步骤5：算出类型列、信号名列的最大宽度
+    let type_width = 0
+    let name_width = 0
+    for it in items
+        let type_width = max([type_width, strwidth(it.type)])
+        let name_width = max([name_width, strwidth(it.name)])
+    endfor
 
-    " 步骤7：使用 :Tabularize 对齐 ';' 或 ','
-    execute "normal! gv"
-    execute ":'<,'>Tabularize /\\(;\\|,\\)/"
+    " 步骤6：按列宽重新拼出每一行，注释跟在 , ; 之后
+    for it in items
+        if it.delim != ''
+            let line = printf('%-' . type_width . 's %-' . name_width . 's%s',
+                        \ it.type, it.name, it.delim)
+        else
+            let line = printf('%-' . type_width . 's %s', it.type, it.name)
+        endif
+        if it.comment != ''
+            let line .= ' ' . it.comment
+        endif
+        let newlines[it.idx] = line
+    endfor
 
+    call setline(start, newlines)
 endfunction
 
 " 新标签中打开文件
