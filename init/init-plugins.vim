@@ -100,6 +100,9 @@ if index(g:bundle_group, 'basic') >= 0
 	" 用于在侧边符号栏显示 git/svn 的 diff
 	Plug 'mhinz/vim-signify'
 
+	" 用于在侧边符号栏显示 marks（ma-mz 标记的字母），并支持按标记跳转
+	Plug 'kshenoy/vim-signature'
+
 	" signify 调优
 	let g:signify_vcs_list = ['git', 'svn']
 	let g:signify_sign_add               = '+'

@@ -20,9 +20,9 @@
 
 本仓库 fork 自 [skywind3000/vim-init](https://github.com/skywind3000/vim-init)，按 **Verilog / SystemVerilog / Python** 的日常工作流做过精简：
 
-- 插件由 44 个裁剪到 **18 个**（见下方“插件清单”），去掉与工作流无关、重复或从未启用的插件；
+- 插件由 44 个裁剪到 **19 个**（清单见[插件清单](#插件清单)）；
 - 清掉了会直接报错的失效映射与配置（`smooth_scroll#`、`<F4> :NERDTree`、`<leader>fr*` 的 LeaderF 映射、空转的 YouCompleteMe 配置）；
-- 保留 `automatic-verilog`（自动例化/声明、RtlTree、`:Tb`）、`vim-table-mode`、`fzf`、`vim-airline` 等常用件。
+- 自带 `tools/offline-install.sh`，一条命令在联网机器上把配置 + 插件 + fzf 二进制打成离线包，服务器上解压即装（见[离线安装](#离线安装内网服务器)）。
 
 环境要求：**Vim 8.0+（huge 版本，需 `+eval`）**，已在 Vim 8.0.1763 与 Vim 9.x 上验证。`+python3` 用于 Python omni 补全与 `:Tb`，缺失时这两项功能不可用，其余不受影响。
 
@@ -51,56 +51,46 @@ source ~/.vim/vim-init/init.vim
 
 ## 离线安装（内网服务器）
 
-vim-plug 本体（`autoload/plug.vim`）已随仓库内置，**不需要**单独下载。只需把插件提前下好打包。
+用仓库自带脚本，两步搞定。vim-plug 本体（`autoload/plug.vim`）已随仓库内置，不需要单独下载。
 
-**1) 在联网机器上准备**
-
-```bash
-mkdir -p ~/.vim && cd ~/.vim
-git clone https://github.com/Starrynightzyq/vim-init.git
-echo 'source ~/.vim/vim-init/init.vim' > ~/.vimrc
-
-# 按配置里启用的 Plug 清单批量下载到 ~/.vim/bundles/<插件名>
-mkdir -p ~/.vim/bundles
-grep -E '^[[:space:]]*Plug[[:space:]]' ~/.vim/vim-init/init/init-plugins.vim \
-  | grep -vE '^[[:space:]]*"' \
-  | sed -E "s/.*Plug '([^']+)'.*/\1/" | sort -u | while read repo; do
-      name="${repo##*/}"
-      [ -d ~/.vim/bundles/"$name" ] || \
-        git clone --depth 1 "https://github.com/${repo}.git" ~/.vim/bundles/"$name"
-    done
-
-# fzf 需要二进制：生成后会在 fzf 目录的 bin/ 下
-cd ~/.vim/bundles/fzf && ./install --bin
-```
-
-验证联网机器本身能正常启动（进出无报错）：
+**第 1 步：在联网机器上打包**（在 vim-init 仓库根目录内执行）
 
 ```bash
-vim -c 'qa!'
+bash tools/offline-install.sh pack
+# 输出: ./vim-init-offline-YYYYMMDD.tar.gz
+# 也可以指定输出路径: bash tools/offline-install.sh pack /tmp/vim-init-offline.tar.gz
 ```
 
-**2) 打包**
+脚本会做这些事：
+
+1. 复制配置本体（`init.vim`、`init/`、`plugin/`、`autoload/`、`colors/`、`syntax/` 等，不带 `.git`）；
+2. 解析 `init/init-plugins.vim` 里**启用**的 `Plug` 清单，逐个 `git clone --depth 1` 到 `bundles/<插件名>`，并把 commit 记录到 `MANIFEST.tsv`；
+3. 从 GitHub Releases 下载对应架构的 `fzf` 二进制放进 `bin/`；
+4. 把脚本自身拷成包内的 `install.sh`，打成 `tar.gz`。
+
+可选环境变量：`FZF_ARCH=arm64`（目标服务器是 ARM 时指定，默认 `amd64`）。
+
+**第 2 步：在离线服务器上安装**
 
 ```bash
-cd ~ && tar czf vim-offline.tar.gz .vim .vimrc
+tar xzf vim-init-offline-YYYYMMDD.tar.gz
+cd vim-init-offline-YYYYMMDD
+bash install.sh
 ```
 
-**3) 在离线服务器上解压**
+`install.sh` 会：把配置装到 `~/.vim/vim-init`、插件装到 `~/.vim/bundles/`（已存在的同名目录和旧配置会先移到 `~/.vim/.backup-<时间戳>/`），把 `fzf` 放到 `~/.local/bin`（`/usr/local/bin` 可写时也放一份），写 `~/.vimrc` 为 `source ~/.vim/vim-init/init.vim`（原有 `.vimrc` 会备份），最后用 Vim 加载一遍做自检并报告错误。
 
-```bash
-tar xzf vim-offline.tar.gz -C ~/
-```
+另有 `VIM_DIR`、`VIMRC` 两个环境变量可改安装位置。
 
-**4) 服务器上的可选依赖**
+**服务器上的可选依赖**
 
 | 依赖 | 影响的键位/功能 | 缺失时表现 |
 |---|---|---|
-| `rg`（ripgrep） | `<leader>g`（`:Rg`） | 命令报错，其余搜索（`<C-t>`/`<leader>b`）不受影响 |
-| `fzf` 二进制 | `<C-t>` / `<leader>g` / `<leader>b` | `:Files` 等提示找不到 fzf |
+| `rg`（ripgrep） | `<leader>g`（`:Rg`） | 该命令报错，`<C-t>` / `<leader>b` 不受影响 |
+| `fzf` 二进制 | `<C-t>` / `<leader>g` / `<leader>b` | 提示找不到 fzf（打包脚本已自带，正常不会缺） |
 | Vim 带 `+python3` | Python omni 补全、`:Tb` | 这两项功能不定义，其余正常 |
 
-把 `fzf`、`rg` 的静态二进制放进服务器 `PATH`（如 `/usr/local/bin`）即可。`:Tb` 用的 `automatic-verilog/plugin/vTbgenerator.py` 早期版本硬依赖 `chardet`，现已改为容错导入（缺失时不影响生成）。
+`rg` 可把静态二进制放到 `/usr/local/bin/`。`:Tb` 用到的 `vTbgenerator.py` 已去掉对 `chardet` 的硬依赖，服务器不需要额外装 Python 包。
 
 # 结构
 
@@ -109,37 +99,223 @@ tar xzf vim-offline.tar.gz -C ~/
 - `init.vim`: 配置入口，设置 runtimepath 检测脚本路径，加载其他脚本。
 - `init-basic.vim`: 所有人都能同意的基础配置，去除任何按键和样式定义，保证能用于 `tiny` 模式（没有 `+eval`）。
 - `init-config.vim`: 支持 +eval 的非 tiny 配置，初始化 ALT 键支持，功能键键盘码，备份，终端兼容等
-- `init-tabsize.vim`: 制表符宽度，是否展开空格等，因为个人差异太大，单独一个文件好更改。
-- `init-plugins.vim`: 插件，使用 vim-plug，按照设定的插件分组进行配置。
+- `init-tabsize.vim`: 制表符宽度，是否展开空格等，因为个人差异太大，单独一个文件好更改（Verilog/SV 为 3 空格，Python/Vim 为 4）。
+- `init-plugins.vim`: 插件，使用 vim-plug，按照设定的插件分组进行配置，同时定义 fzf 键位与 Verilog matchit 配对词表。
 - `init-style.vim`: 色彩主题，高亮优化，状态栏，更紧凑的标签栏文字等和显示相关的东西。
 - `init-keymaps.vim`: 快捷键定义。
+- `tools/offline-install.sh`: 离线打包/安装脚本，见[离线安装](#离线安装内网服务器)。
 
-最好 fork 一份到你自己的仓库，然后不断修改，把它修改成你自己的东西，平时要更新时到这里同步下上游仓库，然后自己合并一下即可。
-
-除去 vim-plug 额外安装的插件外，本配置自带一些依赖较大的[插件](https://github.com/skywind3000/vim-init/wiki/Integrated-Plugins)，保证内网连不了网的情况下，把本配置压缩包解压一下就能跑得起来，且基本功能可用，它们都比较简单，往往一两个文件，分布于 `plugin` 和 `autoload` 两个目录中（`commentary`、`unimpaired`、`argtextobj`、`indent-object`、`asyncrun` 等），你可以根据自己需要增改；`colors/` 下另带十余套配色，`seoul256.vim` 的兼容性问题已修好。
+除去 vim-plug 额外安装的插件外，本配置自带一些依赖较大的[插件](https://github.com/skywind3000/vim-init/wiki/Integrated-Plugins)，保证内网连不了网的情况下，把本配置压缩包解压一下就能跑得起来，且基本功能可用，它们都比较简单，往往一两个文件，分布于 `plugin` 和 `autoload` 两个目录中。`colors/` 下另带十余套配色，仓库自带 `colors/seoul256.vim` 的报错问题已修好。
 
 # 插件清单
 
+## 外部插件（vim-plug 管理，19 个）
+
 通过 `g:bundle_group` 控制启用哪些分组（默认全开：`basic`、`filetypes`、`echodoc`、`airline`、`enhanced`）：
 
-| 分组 | 插件 | 用途 |
+| 插件 | 分组 | 功能 | 怎么用 |
+|---|---|---|---|
+| [justinmk/vim-dirvish](https://github.com/justinmk/vim-dirvish) | 默认 | 目录列表，代替 netrw，可直接在列表里改文件名/增删文件 | `:Dirvish [目录]`；见[文件与搜索](#文件与搜索) |
+| [godlygeek/tabular](https://github.com/godlygeek/tabular) | 默认 | 按分隔符把文本列对齐的引擎（按需加载） | `:Tabularize /分隔符`，被 `:Tabspace`、`:Vdfmt` 调用；见[对齐与表格](#对齐与表格) |
+| [chrisbra/vim-diff-enhanced](https://github.com/chrisbra/vim-diff-enhanced) | 默认 | 给 git diff 提供 histogram / patience 算法 | 无需操作，配合 `vim-signify` 的 `g:signify_vcs_cmds` 生效 |
+| [mhinz/vim-signify](https://github.com/mhinz/vim-signify) | `basic` | 左侧符号栏显示 git/svn 的行级新增/删除/修改 | 自动生效；`:SignifyToggle` 开关、`]c`/`[c` 跳 diff 块、`:SignifyDiff` 看差异；见[光标移动与编辑](#光标移动与编辑) |
+| [kshenoy/vim-signature](https://github.com/kshenoy/vim-signature) | `basic` | 左侧符号栏显示 marks 字母标签，并提供标记跳转/管理 | `mx` 打标记、`m,`、`` ]` ``、`m/` 等；见 [Marks 标记](#marks-标记) |
+| [junegunn/fzf](https://github.com/junegunn/fzf) | `enhanced` | 模糊搜索核心 + 命令行二进制 | 被 fzf.vim 调用；见[文件与搜索](#文件与搜索) |
+| [junegunn/fzf.vim](https://github.com/junegunn/fzf.vim) | `enhanced` | 文件 / 内容 / buffer 的模糊搜索界面 | `<C-t>`、`\g`、`\b`；见[文件与搜索](#文件与搜索) |
+| [Raimondi/delimitMate](https://github.com/Raimondi/delimitMate) | `enhanced` | 括号、引号自动配对 | 插入模式输入 `( [ { " '` 自动补上闭合符号 |
+| [vim-python/python-syntax](https://github.com/vim-python/python-syntax) | `filetypes` | Python 语法高亮增强（含 f-string/async/typing 等） | 打开 `.py` 自动生效；见 [Python](#python) |
+| [vim-airline/vim-airline](https://github.com/vim-airline/vim-airline) | `airline` | 状态栏（当前用 `deus` 主题、无 powerline 特殊字符） | 自动生效；`:AirlineToggle` 开关 |
+| [vim-airline/vim-airline-themes](https://github.com/vim-airline/vim-airline-themes) | `airline` | airline 主题包（提供 `deus`） | 自动生效，缺它会提示找不到主题 |
+| [Shougo/echodoc.vim](https://github.com/Shougo/echodoc.vim) | `echodoc` | 补全时在底部显示函数签名/参数 | 插入模式补全弹窗出现时自动显示 |
+| [Starrynightzyq/automatic-verilog](https://github.com/Starrynightzyq/automatic-verilog) | 自选 | Verilog/SV 自动例化、自动声明、模板、RtlTree、生成 testbench | 见 [Verilog SystemVerilog](#verilog-systemverilog) |
+| [vim-scripts/AutoComplPop](https://github.com/vim-scripts/AutoComplPop) | 自选 | 输入时自动弹出补全菜单（关键字/omni） | 自动生效；`<C-x><C-o>` 手动触发 omni；见 [Python](#python) |
+| [preservim/nerdcommenter](https://github.com/preservim/nerdcommenter) | 自选 | 代码注释/反注释，支持多种注释风格 | `<C-c>`、`\cc`、`\cu` 等；见[注释](#注释) |
+| [tpope/vim-surround](https://github.com/tpope/vim-surround) | 自选 | 成对符号（括号、引号、标签）的增改删 | `ys`、`cs`、`ds`；见[文本对象](#文本对象) |
+| [junegunn/vim-easy-align](https://github.com/junegunn/vim-easy-align) | 自选 | 交互式按分隔符对齐（比 Tabularize 更直观，带预览） | `:EasyAlign =`、`:LiveEasyAlign =`；见[对齐与表格](#对齐与表格) |
+| [dhruvasagar/vim-table-mode](https://github.com/dhruvasagar/vim-table-mode) | 自选 | 写 markdown/文本表格，自动排版列宽 | `\tm` 开关；见[对齐与表格](#对齐与表格) |
+| [Yggdroot/indentLine](https://github.com/Yggdroot/indentLine) | 自选 | 用细竖线显示缩进层级（字符 `|¦┆┊`） | 自动生效，`g:indentLine_enabled = 1` |
+
+## 仓库自带插件（`plugin/`、`autoload/`，无需安装）
+
+| 文件 | 功能 | 怎么用 |
 |---|---|---|
-| 默认（无条件） | `justinmk/vim-dirvish` | 目录浏览（代替 netrw） |
-| 默认（无条件） | `godlygeek/tabular` | `:Tabularize` 对齐（按需加载） |
-| 默认（无条件） | `chrisbra/vim-diff-enhanced` | histogram / patience diff 算法 |
-| `basic` | `mhinz/vim-signify` | 侧边栏显示 git/svn 的行级增删改标记 |
-| `enhanced` | `junegunn/fzf`、`junegunn/fzf.vim` | 文件 / 内容 / buffer 模糊搜索 |
-| `enhanced` | `Raimondi/delimitMate` | 括号、引号自动配对 |
-| `filetypes` | `vim-python/python-syntax` | Python 语法增强 |
-| `airline` | `vim-airline/vim-airline`、`vim-airline-themes` | 状态栏（`deus` 主题） |
-| `echodoc` | `Shougo/echodoc.vim` | 补全时在底部显示函数签名 |
-| 自选 | `Starrynightzyq/automatic-verilog` | Verilog/SV 自动例化、声明、RtlTree、`:Tb` |
-| 自选 | `vim-scripts/AutoComplPop` | 自动弹出补全菜单 |
-| 自选 | `preservim/nerdcommenter` | 注释（`<C-c>`） |
-| 自选 | `tpope/vim-surround` | 包围符号编辑 |
-| 自选 | `junegunn/vim-easy-align` | 按分隔符对齐 |
-| 自选 | `dhruvasagar/vim-table-mode` | 表格编辑（`<leader>tm`） |
-| 自选 | `Yggdroot/indentLine` | 缩进对齐线 |
+| `plugin/commentary.vim` | tpope commentary 注释增强 | `gcc` 注释当前行、`gc{motion}`、可视 `gc`；见[注释](#注释) |
+| `plugin/argtextobj.vim` | 函数参数文本对象 | `aa` / `ia`（配合 `d`/`c`/`y`）；见[文本对象](#文本对象) |
+| `plugin/indent-object.vim` | 缩进块文本对象 | `ai` / `ii`（如 `yii` 复制整个缩进块）；见[文本对象](#文本对象) |
+| `plugin/unimpaired.vim` | 成对映射工具库（buffer/quickfix/location 跳转、选项切换等 `<Plug>unimpaired*`） | 本配置未绑定默认键位，需要时自行映射，如 `nmap ]b <Plug>(unimpairedBNext)` |
+| `plugin/asyncrun.vim` | 后台异步执行 shell 命令并把输出收进 quickfix | `:AsyncRun make`、`:AsyncStop`；配置里的 F9/F10 相关映射处于注释状态 |
+| `plugin/txt.vim` + `syntax/` | 纯文本语法高亮（数字、TODO、注释标记等） | 打开 `.txt`/未知类型文件自动生效 |
+| `autoload/plug.vim` | vim-plug 本体 | `:PlugInstall` / `:PlugUpdate` / `:PlugStatus` 等 |
+| `autoload/quickmenu.vim` | 弹窗菜单库 | 当前配置未使用 |
+| Vim 自带 `matchit.vim` + 配置里的 `b:match_words` | `%` 在各种成对标签间跳转 | `%` / `g%`；见[文本对象](#文本对象) |
+
+# 快捷键
+
+Leader 为默认的 `\`。以下按功能分类，覆盖配置里定义的全部键位（Vim 自带的基础操作如 `dd`、`yy`、`ciw` 不在此列）。
+
+## 窗口与标签页
+
+| 键位 | 模式 | 作用 |
+|---|---|---|
+| `<leader>1` ~ `<leader>0` | 普通 | 切到第 1~10 个标签页 |
+| `<M-1>` ~ `<M-0>` | 普通 / 插入 | 同上（插入模式按完留在插入模式） |
+| `<C-Left>` / `<C-Right>` | 普通 | 上一个 / 下一个标签页 |
+| `<leader>tl` / `<leader>tr`、`<M-Left>` / `<M-Right>` | 普通 | 把当前标签页左移 / 右移 |
+| `<leader>tn` / `<leader>tp` | 普通 | 新建标签页 / 上一个标签页 |
+| `<leader>tc` / `<leader>to` | 普通 | 关闭当前标签页 / 只保留当前标签页 |
+| `<leader>bn` / `<leader>bp` | 普通 | 下一个 / 上一个 buffer |
+| `<M-H>` `<M-L>` `<M-J>` `<M-K>` | 普通 / 插入 / 终端 | 切到左 / 右 / 下 / 上窗口（终端里需 Vim 8.1+ 的 termwinkey） |
+| `gf` / `gF` | 普通 | 在新标签页打开光标下的文件（`gF` 带行号解析） |
+
+## 光标移动与编辑
+
+| 键位 | 模式 | 作用 |
+|---|---|---|
+| `<M-h>` / `<M-l>` | 普通 / 插入 | 普通：按词左移/右移（`b`/`w`）；插入：光标左/右 |
+| `<M-j>` / `<M-k>` | 普通 / 插入 | 按**显示行**上下移动（`gj`/`gk`，长行折行时更顺） |
+| `<M-y>` | 普通 / 插入 / 可视 | 删除到行尾（`d$`） |
+| `<C-h>` `<C-j>` `<C-k>` `<C-l>` | 普通 / 插入 / 可视 | 等同方向键 ← ↓ ↑ → |
+| `<C-a>` / `<C-e>` | 插入 | 行首 / 行尾 |
+| `<C-d>` | 插入 | 删除光标处字符（Del） |
+| `<C-m>` | 可视 | 选中一个单词后弹出命名风格候选：原样 / 全大写 / 全小写 / `snake_case` / `SNAKE_CASE` / `CamelCase` / 空格分隔 |
+| `]c` / `[c` | 普通 | 跳到下 / 上一个 git diff 修改块（`vim-signify`） |
+| `gx` | 普通 | 用系统关联程序打开光标下的链接或文件（netrw） |
+
+## 文本对象
+
+| 键位 | 模式 | 作用 |
+|---|---|---|
+| `%` / `g%` | 普通 / 可视 | matchit：在成对标签间跳转，配对词表由 `init-plugins.vim` 的 `b:match_words` 定义：`begin/end`、`if/else`、`module/endmodule`、`class/endclass`、`program/endprogram`、`function/endfunction`、`task/endtask`、`case/casex/casez/endcase`、`fork/join`、`property/endproperty`、`sequence/endsequence`、`package/endpackage`、`interface/endinterface`、`` `ifdef/`else/`endif `` 等 |
+| `aa` / `ia` | 可视 / 操作符后 | 函数参数文本对象（`aa` 含分隔符，`ia` 不含），如 `daa`、`cia` |
+| `ai` / `ii` | 可视 / 操作符后 | 缩进块文本对象（`ai` 含外层缩进，`ii` 仅内层），如 `yii`、`dii` |
+| `ys{motion}{char}` | 普通 | 给 motion 范围加包围符号，如 `ysiw(` 给当前词套括号、`ysj"` 给两行加引号 |
+| `cs{old}{new}` | 普通 | 替换包围符号，如 `cs([` 把 `()` 换成 `[]` |
+| `ds{char}` | 普通 | 删除包围符号，如 `ds"` |
+| `gcc` / `gc{motion}` / `gc`（可视） | 普通 / 可视 | 注释/反注释当前行或 motion 范围（自带 commentary） |
+
+## 文件与搜索
+
+| 键位 / 命令 | 作用 |
+|---|---|
+| `<C-t>` | `:Files`：按文件名模糊搜索 |
+| `<leader>g` | `:Rg`：全文搜索正则（需要 `rg` 可执行文件） |
+| `<leader>b` | `:Buffers`：在已打开的 buffer 间切换 |
+| 搜索窗操作 | 结果窗在下方 40% 打开，右侧 50% 预览，`<C-/>` 开关预览；回车时若文件已在某标签页打开则跳过去复用，否则在新标签页打开 |
+| `:Dirvish [目录]` | 目录列表（代替 netrw），配合 `gf`、`d`/`R` 等直接操作文件 |
+| 目录缓冲区内 `~` | 切到 `~` 目录的列表视图（`Dirvish ~`） |
+| `:Rg [关键字]` / `:Files` | fzf 命令也可直接在命令行输入 |
+
+## 注释
+
+| 键位 | 作用 |
+|---|---|
+| `<C-c>`（普通） | nerdcommenter 切换当前行注释状态，完成后回到插入模式 |
+| `<C-c>`（可视） | 以左对齐方式注释选中行（`<leader>cl`） |
+| `<leader>cc` / `<leader>cu` | 注释 / 取消注释 |
+| `<leader>c<space>` | 切换注释状态 |
+| `<leader>cs` | 生成"文档式"注释块 |
+| `<leader>cl` | 左对齐注释 |
+| `<leader>ca` | 切换注释符号风格（如 `//` ↔ `/* */`） |
+| `gcc` / `gc{motion}` / 可视 `gc` | commentary 的注释/反注释（不依赖 nerdcommenter） |
+| `;//` / `;/*` / `;/$` | automatic-verilog：在行尾追加注释 / 插入块注释框 / 注释当前行 |
+
+配置里设了 `g:NERDSpaceDelims = 1`（注释符后自动加空格）与 `g:NERDAltDelims_python = 1`（Python 统一用通用规则，避免双空格）。
+
+## 对齐与表格
+
+| 键位 / 命令 | 作用 |
+|---|---|
+| `<F6>` | 对齐例化端口行：把行首 `.` 之后的端口名、括号排到固定列 |
+| `<F7>` | 对齐 module 端口定义行（逗号与行尾注释对齐） |
+| `<F8>` | 对齐 `reg`/`wire` 声明行（分号与说明对齐） |
+| `<F9>` | 对齐不含 `input`/`output` 的 module 端口列表（按逗号对齐） |
+| `<leader>tm` | 开关 `vim-table-mode`；开启后在表格行输入 `|` 会自动按列补齐，再按 `\tm` 关闭 |
+| `:EasyAlign {分隔符}` | 按分隔符对齐当前行/选区，如 `:EasyAlign =`、`:EasyAlign * /`；先 `v` 选中再执行只对齐选区；`:LiveEasyAlign` 可实时预览 |
+| `:Tabularize /分隔符` | tabular 引擎的原生命令，例如 `:Tabularize /;`、`:Tabularize /=` |
+
+## Marks 标记
+
+`vim-signature` 把 `ma`~`mz`、`mA`~`mZ` 这些标记显示在左侧符号栏，并支持管理。
+
+| 键位 / 命令 | 作用 |
+|---|---|
+| `m{a-zA-Z}`（如 `mx`） | 在该行放置字母标记，左侧显示该字母；同一字母再按一次取消 |
+| `m,` | 放置下一个可用字母的标记 |
+| `m.` | 本行没有标记就放一个，有就删掉 |
+| `m-` | 删除当前行所有标记 |
+| `m<Space>` | 删除当前 buffer 所有标记 |
+| `dm{a-zA-Z}` | 删除指定字母的标记 |
+| `]'` / `['` | 跳到下 / 上一个标记所在行（按位置顺序） |
+| `']` / `'[` | 跳到下 / 上一个标记所在行（按字母顺序） |
+| `` `] `` / `` `[ `` | 跳到下 / 上一个标记的精确位置（按字母顺序） |
+| `` ]` `` / `` [` `` | 跳到下 / 上一个标记的精确位置（按位置顺序） |
+| `'x` / `` `x `` | Vim 原生：跳到标记 x 的行首 / 精确位置 |
+| `m/` | 打开 location list 列出当前 buffer 的标记并跳转 |
+| `m[0-9]` | 放置 `! @ # $ % ^ & * (` 这几种符号标记（对应 `SignatureIncludeMarkers`） |
+| `]-` / `[-`、`]=` / `[=`、`m?` | 符号标记：跳到下/上一个同类标记、任意类型标记、在 location list 列标记 |
+| `:SignatureToggleSigns` | 开关标记在侧栏的显示 |
+| `:SignatureRefresh` | 手动刷新标记显示 |
+| `:SignatureListBufferMarks` / `:SignatureListGlobalMarks` | 列出当前 buffer / 全局标记 |
+
+## Verilog SystemVerilog
+
+缩进为 3 空格（`init-tabsize.vim` 里 `FileType verilog,systemverilog` 单独设置）。`:Tb` 需要 Vim 带 `+python3`。
+
+**声明与对齐**
+
+| 键位 / 命令 | 作用 |
+|---|---|
+| `;dw` / `;dr` | 把光标下的信号声明成 `wire x;` / `reg x;` 并插到当前行之后 |
+| `;i` | 声明为 `input x,` |
+| `;ow` / `;dor` | 声明为 `output wire x,` / `output reg x,` |
+| `<F6>` ~ `<F9>` | 对齐（同[对齐与表格](#对齐与表格)） |
+| `:Vdfmt` | 选中多行后：把 `input wire`、`output reg`、`wire [`、`reg  [` 等写法规范化，去掉 `[ ]` 内多余空格，再用 Tabularize 对齐信号名列与 `;`/`,` 列 |
+| `:Tabspace` | 选中多行后：用 Tabularize 按"空格+非空格"边界对齐（`Tabularize / [^ ]/l0`） |
+| `:NC [起始号]` | 在第一个或某列插入递增序号（默认从 0 开始），用于批量生成例化名/位号 |
+
+**automatic-verilog 自动化**
+
+| 键位 / 命令 | 作用 |
+|---|---|
+| `<leader>ai` | `AutoInst`：根据光标处模块名自动生成例化（`/*autoinst*/` 标记处可重复刷新），支持跨目录搜索 `.v`、自动补 `input/output`、新增/删除端口标注 `//INST_NEW` / `//INST_DEL` |
+| `<leader>ap` | `AutoPara`：自动生成/刷新参数例化（`/*autopara*/`），支持 `.A(A)` 或 `.A(5)` 写法 |
+| `<S-F5>` | `AutoParaValue`：参数例化取值 |
+| `<S-F6>` | `AutoReg`：按 `always`/端口定义自动补齐 `reg` 声明 |
+| `<S-F7>` | `AutoWire`：按例化/`assign` 自动补齐 `wire` 声明 |
+| `<S-F8>` | `AutoDef`：`AutoWire` + `AutoReg` 合并去重声明 |
+| `<F5>` | `:RtlTree`：在侧栏按层次浏览模块（内部集成 tag，跨目录可用） |
+| `:Tb` | 生成 testbench：在当前文件基础上生成 `tb_xxx.v` 并自动加文件头 |
+| `<leader>al` | 插入带异步复位的 `always @(posedge clk or negedge rst_n)` 模板（`AlBpn`） |
+| `<leader>aa` | 插入组合逻辑 `always @(*)` 模板（`AlB`） |
+| `<leader>hd` | 在文件顶部插入 `// +FHDR` 文件头模板（已有则不重复加） |
+| `<C-F8>` | `Invert`：翻转时序波形中的信号值（写 tb 时造数据用） |
+| `<F2>` | 插入模式：插入当天日期 `YYYY/MM/DD` |
+| `;//` / `;/*` / `;/$` | 行尾注释 / 块注释框 / 当前行注释（见[注释](#注释)） |
+| `<leader>fsm` | 上游 `VerilogFSM()` 目前是空实现，按下无效果（映射保留，等上游补全） |
+
+## Python
+
+| 项 | 说明 |
+|---|---|
+| 语法高亮 | `vim-python/python-syntax` 增强（f-string、async、类型注解等） |
+| 缩进 | `expandtab`，`shiftwidth=4` |
+| 自动补全 | `AutoComplPop` 在输入时自动弹菜单；内容来自 Vim 内建 omni 补全，**需要 Vim 带 `+python3`**（否则只有关键字补全）；`<C-x><C-o>` 手动触发 omni |
+| 函数签名 | `echodoc` 在底部显示当前函数的参数列表 |
+| 括号配对 | `delimitMate` 自动补全 `(` `[` `{` 与引号 |
+| 注释 | `<C-c>` 或 `gcc`，按 `#` 注释；`g:NERDAltDelims_python = 1` 避免 Python 特有的双空格问题 |
+| 命名转换 | 可视选中单词后 `<C-m>`，在 `snake_case` / `CamelCase` 之间切换 |
+
+## 自定义命令
+
+| 命令 | 说明 |
+|---|---|
+| `:Vdfmt` | Verilog 信号声明规范化 + 对齐（可视范围） |
+| `:Tabspace` | Tabularize 按空格对齐（可视范围） |
+| `:NC [起始号]` | 选区列插入递增序号 |
+| `:DiffOrig` | 新开分屏与原文件做 diff，看当前改动 |
+| `:LoadScript {file}` | 重新加载本仓库 `init/` 下的某个脚本，如 `:LoadScript init/init-keymaps.vim` |
+| `:AsyncRun {cmd}` / `:AsyncStop` | 异步执行命令到 quickfix（自带 asyncrun） |
+| `:PlugInstall` / `:PlugStatus` / `:PlugUpdate` | vim-plug 命令 |
 
 # 帮助
 
@@ -149,73 +325,3 @@ tar xzf vim-offline.tar.gz -C ~/
 
 - 上游框架：[skywind3000/vim-init](https://github.com/skywind3000/vim-init)
 - Verilog/SV 自动化：[HonkW93/automatic-verilog](https://github.com/HonkW93/automatic-verilog)
-
-# Usage
-
-## 通用
-
-| 键位 | 作用 |
-|---|---|
-| `<leader>` | 默认 `\` |
-| `<leader>1` ~ `<leader>0`、`<M-1>` ~ `<M-0>` | 切到第 1~10 个标签页 |
-| `<leader>tn` / `tp` / `tc` / `to` | 标签页：新建 / 上一个 / 关闭 / 只留当前 |
-| `<leader>tl` / `tr` | 标签页左移 / 右移 |
-| `<leader>bn` / `bp` | 下一个 / 上一个 buffer |
-| `<M-H/J/K/L>`（普通/插入模式） | 上下左右切换窗口 |
-| `<M-j>` / `<M-k>` | 按显示行上下移动（长行折行时） |
-| `<M-y>` | 删除到行尾 |
-| `<C-a>` / `<C-e>`（插入模式） | 行首 / 行尾 |
-| 终端模式 `<M-H/J/K/L>` | 在 split 窗口间切换 |
-| `gf` / `gF` | 在新标签页中打开光标下的文件 |
-| `<C-Left>` / `<C-Right>` | 上一个 / 下一个标签页 |
-
-## 搜索（fzf）
-
-| 键位 | 作用 |
-|---|---|
-| `<C-t>` | `:Files`，按文件名搜索 |
-| `<leader>g` | `:Rg`，全文搜正则（需要 `rg`） |
-| `<leader>b` | `:Buffers`，切换已打开文件 |
-
-搜索结果在下 40% 打开，右侧有预览窗，`<C-/>` 开关预览；回车时若文件已打开则复用所在标签页，否则新标签打开。
-
-## 编辑
-
-| 键位 | 插件 | 作用 |
-|---|---|---|
-| `<C-c>` | nerdcommenter | 注释 / 取消注释（普通、可视模式） |
-| `ys` / `cs` / `ds`（后接字符） | vim-surround | 添加 / 修改 / 删除包围符号 |
-| `<leader>tm` | vim-table-mode | 开关表格模式 |
-| `]b` / `[b` 等 | unimpaired（自带） | buffer 跳转等成对操作 |
-
-侧栏（signcolumn）固定显示：`vim-signify` 给出 git/svn 的行级改动标记（`+` 新增、`_` 删除、`~` 修改、`‾` 首行删除被删），`indentLine` 显示缩进线。
-
-## Verilog / SystemVerilog
-
-缩进为 3 空格（`init-tabsize.vim` 里 `FileType verilog,systemverilog` 单独设置）。
-
-| 键位 / 命令 | 作用 |
-|---|---|
-| `;dw` / `;dr` | 把光标下的信号声明成 `wire` / `reg` 并结束当前行 |
-| `;i` | 声明为 `input` |
-| `;ow` / `;dor` | 声明为 `output wire` / `output reg` |
-| `<F6>` ~ `<F9>` | 对齐 `.port ( )`、module 端口、reg/wire 声明、`;` 序列 |
-| `<F5>` | `:RtlTree`，浏览模块层次 |
-| `<leader>ai` / `<leader>ap` | `AutoInst` 自动例化 / `AutoPara` 自动填参数 |
-| `<S-F5>` ~ `<S-F8>` | `AutoParaValue` / `AutoReg` / `AutoWire` / `AutoDef` |
-| `;//` / `;/*` / `;/$` | 行尾注释 / 块注释 / 当前行注释 |
-| `<F2>`（插入模式） | 插入当天日期 |
-| `<C-F8>` | 翻转时序波形（`Invert`） |
-| `:Tb` | 生成 testbench（需 Vim 带 `+python3`） |
-| `:'<,'>Vdfmt` | 规范信号声明写法（`input wire`、`[W-1:0]`）并做列对齐（可视范围） |
-| `:'<,'>Tabspace` | 用 `:Tabularize` 按空格对齐（可视范围） |
-| `:NC [起始号]` | 在选区的一列插入递增序号，默认从 0 开始 |
-
-## Python
-
-| 项 | 说明 |
-|---|---|
-| 语法 | `vim-python/python-syntax` 增强高亮 |
-| 缩进 | `expandtab`，`shiftwidth=4` |
-| 补全 | `AutoComplPop` 自动弹菜单；`<C-x><C-o>` 手动触发 omni 补全（需 Vim 带 `+python3`） |
-| 签名 | `echodoc` 在底部显示函数参数 |
