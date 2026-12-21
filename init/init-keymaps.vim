@@ -222,21 +222,6 @@ elseif has('nvim')
 endif
 
 "----------------------------------------------------------------------
-" leaderf
-"----------------------------------------------------------------------
-nmap <unique> <leader>fr <Plug>LeaderfRgPrompt
-nmap <unique> <leader>fra <Plug>LeaderfRgCwordLiteralNoBoundary
-nmap <unique> <leader>frb <Plug>LeaderfRgCwordLiteralBoundary
-nmap <unique> <leader>frc <Plug>LeaderfRgCwordRegexNoBoundary
-nmap <unique> <leader>frd <Plug>LeaderfRgCwordRegexBoundary
-
-vmap <unique> <leader>fra <Plug>LeaderfRgVisualLiteralNoBoundary
-vmap <unique> <leader>frb <Plug>LeaderfRgVisualLiteralBoundary
-vmap <unique> <leader>frc <Plug>LeaderfRgVisualRegexNoBoundary
-vmap <unique> <leader>frd <Plug>LeaderfRgVisualRegexBoundary
-
-
-"----------------------------------------------------------------------
 " verilog automatic
 "----------------------------------------------------------------------
 " ----------------------端口/变量声明--------------------------
@@ -270,7 +255,6 @@ vmap <unique> <leader>frd <Plug>LeaderfRgVisualRegexBoundary
 :nmap <C-c> <ESC><leader>c<space><CR>a
 :vmap <C-c> <leader>cl<CR>
 let t:RtlTreeVlogDefine = 0
-map <F4> :NERDTree<CR>
 map <F5> :RtlTree<CR>
 
 " "----------------------------------------------------------------------
