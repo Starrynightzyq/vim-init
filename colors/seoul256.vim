@@ -57,7 +57,7 @@ endif
 let s:background  = &background
 let s:colors_name = get(g:, 'colors_name', '')
 
-silent! unlet s:style s:seoul256_background
+unlet! s:style s:seoul256_background
 
 " 1. If g:seoul256_background is found
 if exists('g:seoul256_background')
