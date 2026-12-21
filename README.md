@@ -217,7 +217,7 @@ Leader 为默认的 `\`。以下按功能分类，覆盖配置里定义的全部
 | `<leader>cl` | 左对齐注释 |
 | `<leader>ca` | 切换注释符号风格（如 `//` ↔ `/* */`） |
 | `gcc` / `gc{motion}` / 可视 `gc` | commentary 的注释/反注释（不依赖 nerdcommenter） |
-| `;//` / `;/*` / `;/$` | automatic-verilog：在行尾追加注释 / 插入块注释框 / 注释当前行 |
+| `<leader>//` / `<leader>/*` / `<leader>/$` | automatic-verilog：在行尾追加注释 / 插入块注释框 / 注释当前行 |
 
 配置里设了 `g:NERDSpaceDelims = 1`（注释符后自动加空格）与 `g:NERDAltDelims_python = 1`（Python 统一用通用规则，避免双空格）。
 
@@ -281,9 +281,9 @@ let g:verilog_indent_width = 3     " 默认值 4
 
 | 键位 / 命令 | 作用 |
 |---|---|
-| `;dw` / `;dr` | 把光标下的信号声明成 `wire x;` / `reg x;` 并插到当前行之后 |
-| `;i` | 声明为 `input x,` |
-| `;ow` / `;dor` | 声明为 `output wire x,` / `output reg x,` |
+| `<leader>dw` / `<leader>dr` | 把光标下的信号声明成 `wire x;` / `reg x;` 并插到当前行之后 |
+| `<leader>i` | 声明为 `input x,` |
+| `<leader>ow` / `<leader>dor` | 声明为 `output wire x,` / `output reg x,` |
 | `<F6>` ~ `<F9>` | 对齐（同[对齐与表格](#对齐与表格)） |
 | `:Vdfmt` | 选中多行后：把 `input wire`、`output reg`、`wire [`、`reg  [` 等写法规范化，去掉 `[ ]` 内多余空格，再对齐「类型列 / 信号名列 / `,` `;` 列」；缩进跟随 `g:verilog_indent_width`，`//` 注释不参与对齐、原样保留 |
 | `:Tabspace` | 选中多行后：用 Tabularize 按"空格+非空格"边界对齐（`Tabularize / [^ ]/l0`） |
@@ -306,7 +306,7 @@ let g:verilog_indent_width = 3     " 默认值 4
 | `<leader>hd` | 在文件顶部插入 `// +FHDR` 文件头模板（已有则不重复加） |
 | `<C-F8>` | `Invert`：翻转时序波形中的信号值（写 tb 时造数据用） |
 | `<F2>` | 插入模式：插入当天日期 `YYYY/MM/DD` |
-| `;//` / `;/*` / `;/$` | 行尾注释 / 块注释框 / 当前行注释（见[注释](#注释)） |
+| `<leader>//` / `<leader>/*` / `<leader>/$` | 行尾注释 / 块注释框 / 当前行注释（见[注释](#注释)） |
 | `<leader>fsm` | 上游 `VerilogFSM()` 目前是空实现，按下无效果（映射保留，等上游补全） |
 
 ## Python

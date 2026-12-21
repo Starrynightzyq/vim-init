@@ -226,19 +226,19 @@ endif
 "----------------------------------------------------------------------
 " ----------------------端口/变量声明--------------------------
 "选中单词声明为wire
-:map ;dw ebmsd^:.s/^ *\([a-zA-Z][a-zA-Z0-9_]*\).*$/wire \1;/<cr><F8>e*N`sj
+:map <leader>dw ebmsd^:.s/^ *\([a-zA-Z][a-zA-Z0-9_]*\).*$/wire \1;/<cr><F8>e*N`sj
 
 "选中单词声明为reg
-:map ;dr ebmsd^:.s/^ *\([a-zA-Z][a-zA-Z0-9_]*\).*$/reg \1;/<cr><F8>e*N`sj
+:map <leader>dr ebmsd^:.s/^ *\([a-zA-Z][a-zA-Z0-9_]*\).*$/reg \1;/<cr><F8>e*N`sj
 
 "选中单词声明为input
-:map ;i ebmsd^:.s/^ *\([a-zA-Z][a-zA-Z0-9_]*\).*$/        input   \1,/<cr><F7>e*N`sj
+:map <leader>i ebmsd^:.s/^ *\([a-zA-Z][a-zA-Z0-9_]*\).*$/        input   \1,/<cr><F7>e*N`sj
 
 "选中单词声明为output wire
-:map ;ow ebmsd^:.s/^ *\([a-zA-Z][a-zA-Z0-9_]*\).*$/        output  wire    \1,/<cr><F7>bb*N`sj
+:map <leader>ow ebmsd^:.s/^ *\([a-zA-Z][a-zA-Z0-9_]*\).*$/        output  wire    \1,/<cr><F7>bb*N`sj
 
 "选中单词声明为output reg
-:map ;dor ebmsd^:.s/^ *\([a-zA-Z][a-zA-Z0-9_]*\).*$/        output  reg     \1,/<cr><F7>bb*N`sj
+:map <leader>dor ebmsd^:.s/^ *\([a-zA-Z][a-zA-Z0-9_]*\).*$/        output  reg     \1,/<cr><F7>bb*N`sj
 
 " ------------------------对齐格式---------------------------
 "调整格式以便对齐（例化后的）
