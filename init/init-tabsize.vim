@@ -42,10 +42,62 @@ augroup PythonTab
 	au FileType python setlocal shiftwidth=4 softtabstop=4 tabstop=4 expandtab
 augroup END
 
+"----------------------------------------------------------------------
+" Verilog / SystemVerilog 缩进宽度（可配置，默认 4 个空格）
+"
+" 想改成 3 个空格，在 ~/.vimrc 里 source init.vim 之后加一行：
+"       let g:verilog_indent_width = 3
+" 会话中临时切换用命令：
+"       :VerilogIndent 3      " 改全局值，并对已打开的相关缓冲区生效
+"       :VerilogIndent 4      " 切回 4 空格
+" 只改当前缓冲区而保留全局值：
+"       :setlocal sw=3 sts=3 ts=3
+"----------------------------------------------------------------------
+if !exists('g:verilog_indent_width')
+	let g:verilog_indent_width = 4
+endif
+
+" 把 g:verilog_indent_width 应用到当前缓冲区（expandtab 始终开启）
+function! s:VerilogIndentApply() abort
+	let l:w = str2nr(get(g:, 'verilog_indent_width', 4))
+	if l:w <= 0
+		let l:w = 4
+	endif
+	let &l:shiftwidth = l:w
+	let &l:softtabstop = l:w
+	let &l:tabstop = l:w
+	setlocal expandtab
+endfunction
+
+" :VerilogIndent [宽度] —— 不带参数则按当前全局值重设当前缓冲区
+function! s:VerilogIndentCommand(width) abort
+	if a:width != ''
+		let l:w = str2nr(a:width)
+		if l:w <= 0
+			echoerr 'VerilogIndent: 宽度必须是正整数：' . a:width
+			return
+		endif
+		let g:verilog_indent_width = l:w
+		" 已经打开的 verilog / systemverilog 缓冲区一并生效
+		for l:info in getbufinfo({'bufloaded': 1})
+			if index(['verilog', 'systemverilog'], getbufvar(l:info.bufnr, '&filetype')) >= 0
+				call setbufvar(l:info.bufnr, '&shiftwidth', l:w)
+				call setbufvar(l:info.bufnr, '&softtabstop', l:w)
+				call setbufvar(l:info.bufnr, '&tabstop', l:w)
+				call setbufvar(l:info.bufnr, '&expandtab', 1)
+			endif
+		endfor
+	endif
+	call s:VerilogIndentApply()
+	echo 'Verilog/SV 缩进宽度：' . g:verilog_indent_width . ' 空格'
+endfunction
+
+command! -nargs=? -bar VerilogIndent call s:VerilogIndentCommand(<q-args>)
+
+let s:sid = expand('<SID>')
 augroup VerilogTab
-    au!
-    au FileType verilog setlocal shiftwidth=3 softtabstop=3 tabstop=3 expandtab
-    au FileType systemverilog setlocal shiftwidth=3 softtabstop=3 tabstop=3 expandtab
+	au!
+	execute 'au FileType verilog,systemverilog call ' . s:sid . 'VerilogIndentApply()'
 augroup END
 
 augroup VimTab

@@ -99,7 +99,7 @@ bash install.sh
 - `init.vim`: 配置入口，设置 runtimepath 检测脚本路径，加载其他脚本。
 - `init-basic.vim`: 所有人都能同意的基础配置，去除任何按键和样式定义，保证能用于 `tiny` 模式（没有 `+eval`）。
 - `init-config.vim`: 支持 +eval 的非 tiny 配置，初始化 ALT 键支持，功能键键盘码，备份，终端兼容等
-- `init-tabsize.vim`: 制表符宽度，是否展开空格等，因为个人差异太大，单独一个文件好更改（Verilog/SV 为 3 空格，Python/Vim 为 4）。
+- `init-tabsize.vim`: 制表符宽度，是否展开空格等，因为个人差异太大，单独一个文件好更改（Verilog/SV 默认 4 空格，可用 `g:verilog_indent_width` 改成 3；Python/Vim 为 4）。
 - `init-plugins.vim`: 插件，使用 vim-plug，按照设定的插件分组进行配置，同时定义 fzf 键位与 Verilog matchit 配对词表。
 - `init-style.vim`: 色彩主题，高亮优化，状态栏，更紧凑的标签栏文字等和显示相关的东西。
 - `init-keymaps.vim`: 快捷键定义。
@@ -259,7 +259,23 @@ Leader 为默认的 `\`。以下按功能分类，覆盖配置里定义的全部
 
 ## Verilog SystemVerilog
 
-缩进为 3 空格（`init-tabsize.vim` 里 `FileType verilog,systemverilog` 单独设置）。`:Tb` 需要 Vim 带 `+python3`。
+缩进默认 4 空格（`expandtab`），可在 `init-tabsize.vim` 里通过 `g:verilog_indent_width` 改成 3：
+
+```vim
+" ~/.vimrc 里 source init.vim 之后加一行（写在 source 之前也有效）
+let g:verilog_indent_width = 3     " 默认值 4
+```
+
+会话中临时切换：
+
+| 命令 | 作用 |
+|---|---|
+| `:VerilogIndent 3` | 改全局值，并对已打开的 verilog / systemverilog 缓冲区立即生效；之后新开的文件也用 3 |
+| `:VerilogIndent 4` | 切回 4 空格 |
+| `:VerilogIndent` | 按当前全局值重设当前缓冲区（不带参数） |
+| `:setlocal sw=3 sts=3 ts=3` | 只改当前缓冲区，不动全局值 |
+
+`:Tb` 需要 Vim 带 `+python3`。
 
 **声明与对齐**
 
@@ -309,6 +325,7 @@ Leader 为默认的 `\`。以下按功能分类，覆盖配置里定义的全部
 
 | 命令 | 说明 |
 |---|---|
+| `:VerilogIndent [3\|4]` | 设置 Verilog / SystemVerilog 缩进宽度（默认 4 空格），见[Verilog SystemVerilog](#verilog-systemverilog) |
 | `:Vdfmt` | Verilog 信号声明规范化 + 对齐（可视范围） |
 | `:Tabspace` | Tabularize 按空格对齐（可视范围） |
 | `:NC [起始号]` | 选区列插入递增序号 |
