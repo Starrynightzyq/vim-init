@@ -277,9 +277,16 @@ let g:verilog_indent_width = 3     " 默认值 4
 
 `:Tb` 需要 Vim 带 `+python3`。
 
-**文件头模板（Verilog / SystemVerilog 共用）**
+**文件头与 module 模板（Verilog / SystemVerilog 共用）**
 
-`.v` 和 `.sv` 共用同一个模板文件：`~/.vim/vim-init/templates/verilog_header.tpl`（仓库内为 `templates/verilog_header.tpl`）。新建 `.v`/`.sv`、`:Tb`、`<leader>hd` 都按该模板生成文件头；插件自带的默认模板是 `~/.vim/bundles/automatic-verilog/templates/verilog_header.tpl`，`init-config.vim` 默认优先使用 vim-init 里的模板。
+`.v` 和 `.sv` 共用两套模板文件，都在 `~/.vim/vim-init/templates/`（仓库内 `templates/`）：
+
+| 模板 | 用途 | 覆盖变量 |
+|---|---|---|
+| `verilog_header.tpl` | 文件头：新建 `.v`/`.sv`、`:Tb`、`<leader>hd` 时生成 | `g:atv_header_tpl` |
+| `verilog_module.tpl` | 新建 `.v`/`.sv` 时，文件头之后追加的 module 骨架（`default_nettype`、端口、`endmodule` 等） | `g:atv_module_tpl` |
+
+`init-config.vim` 默认把 `g:atv_header_tpl` / `g:atv_module_tpl` 指向 vim-init 的 `templates/`；插件目录 `~/.vim/bundles/automatic-verilog/templates/` 里也各放了一份内容相同的默认模板，供插件独立使用时兜底。
 
 模板里的占位符在插入时替换：
 
@@ -294,12 +301,34 @@ let g:verilog_indent_width = 3     " 默认值 4
 | `{{filename}}` | 当前文件名 | `expand('%')` |
 | `{{year}}` / `{{date}}` | 年 / `YYYY/MM/DD` | 插入时的系统时间 |
 | `{{create_time}}` / `{{last_modified}}` | `YYYY/MM/DD HH:MM` | 插入时的系统时间 |
+| `{{modulename}}` | 模块名（module 模板常用） | 当前文件名去掉目录和扩展名，如 `rtl/top.v` → `top` |
+
+`verilog_module.tpl` 默认内容：
+
+```verilog
+`default_nettype none
+`ifndef DLY
+`define DLY #1
+`endif
+
+module {{modulename}}
+#()
+(
+   input  wire    clock_core   ,
+   input  wire    resetn_core  ,
+);
+
+endmodule // {{modulename}}
+
+`default_nettype wire
+```
 
 **修改方式**
 
 - 只改作者/项目等字段：在 `~/.vimrc` 设置 `g:atv_author`、`g:atv_company`、`g:atv_prject`、`g:atv_device`、`g:atv_email`、`g:atv_website`，重启 Vim 生效（这些值在插件加载时读取）。
 - 改文件头格式/增删行：直接编辑 `~/.vim/vim-init/templates/verilog_header.tpl`（或仓库的 `templates/verilog_header.tpl`），支持直接写静态内容和 `{{...}}` 占位符；行数可自由增减，新建模板与自动更新不再依赖固定行号。
-- 换用其他模板文件：在 `~/.vimrc` 中设置 `let g:atv_header_tpl = expand('~/my/verilog_header.tpl')`（未设置时按上述默认路径查找）。
+- 改新建文件的 module 骨架（默认端口列表、参数、`default_nettype` 等）：直接编辑 `~/.vim/vim-init/templates/verilog_module.tpl`，可用 `{{modulename}}` 以及上表所有占位符，行数可自由增删。
+- 换用其他模板文件：在 `~/.vimrc` 中设置 `let g:atv_header_tpl = expand('~/my/verilog_header.tpl')` 和/或 `let g:atv_module_tpl = expand('~/my/verilog_module.tpl')`（未设置时按上述默认路径查找）。
 - 两个约定：首行需保留 `// +FHDR`，否则不能识别已有文件头会重复插入；`// Last Modified` 行会按保存动作自动刷新时间（`.v` 和 `.sv` 都支持），若改掉该标签文字则不再自动更新；修改记录行的日期/作者列间距是按模板原样输出的，作者名长度变化时自行调整模板里的空格。
 
 **声明与对齐**
