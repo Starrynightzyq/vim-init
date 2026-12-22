@@ -116,7 +116,7 @@ bash install.sh
 | 插件 | 分组 | 功能 | 怎么用 |
 |---|---|---|---|
 | [justinmk/vim-dirvish](https://github.com/justinmk/vim-dirvish) | 默认 | 目录列表，代替 netrw，可直接在列表里改文件名/增删文件 | `:Dirvish [目录]`；见[文件与搜索](#文件与搜索) |
-| [godlygeek/tabular](https://github.com/godlygeek/tabular) | 默认 | 按分隔符把文本列对齐的引擎（按需加载） | `:Tabularize /分隔符`，被 `:Tabspace`、`:Vdfmt` 调用；见[对齐与表格](#对齐与表格) |
+| [godlygeek/tabular](https://github.com/godlygeek/tabular) | 默认 | 按分隔符把文本列对齐的引擎（按需加载） | `:Tabularize /分隔符`，被 `:Tabspace` 调用；见[对齐与表格](#对齐与表格) |
 | [chrisbra/vim-diff-enhanced](https://github.com/chrisbra/vim-diff-enhanced) | 默认 | 给 git diff 提供 histogram / patience 算法 | 无需操作，配合 `vim-signify` 的 `g:signify_vcs_cmds` 生效 |
 | [mhinz/vim-signify](https://github.com/mhinz/vim-signify) | `basic` | 左侧符号栏显示 git/svn 的行级新增/删除/修改 | 自动生效；`:SignifyToggle` 开关、`]c`/`[c` 跳 diff 块、`:SignifyDiff` 看差异；见[光标移动与编辑](#光标移动与编辑) |
 | [kshenoy/vim-signature](https://github.com/kshenoy/vim-signature) | `basic` | 左侧符号栏显示 marks 字母标签，并提供标记跳转/管理 | `mx` 打标记、`m,`、`` ]` ``、`m/` 等；见 [Marks 标记](#marks-标记) |
@@ -339,7 +339,7 @@ endmodule // {{modulename}}
 | `<leader>i` | 声明为 `input x,` |
 | `<leader>ow` / `<leader>dor` | 声明为 `output wire x,` / `output reg x,` |
 | `<F6>` ~ `<F9>` | 对齐（同[对齐与表格](#对齐与表格)） |
-| `:Vdfmt` | 选中多行后：把 `input wire`、`output reg`、`wire [`、`reg  [` 等写法规范化，去掉 `[ ]` 内多余空格，再对齐「类型列 / 信号名列 / `,` `;` 列」；缩进跟随 `g:verilog_indent_width`，`//` 注释不参与对齐、原样保留 |
+| `:Vdfmt` | 选中多行后：把 `input wire`、`output reg`、`wire [`、`reg  [` 等写法规范化，去掉 `[ ]` 内多余空格，并固定列对齐：每行缩进 4 空格（跟随 `g:verilog_indent_width`）、位宽 `[ ]` 对齐第 17 列、端口名对齐第 41 列、`//` 注释对齐第 81 列；注释原样保留 |
 | `:Tabspace` | 选中多行后：用 Tabularize 按"空格+非空格"边界对齐（`Tabularize / [^ ]/l0`） |
 | `:NC [起始号]` | 在第一个或某列插入递增序号（默认从 0 开始），用于批量生成例化名/位号 |
 
@@ -380,7 +380,7 @@ endmodule // {{modulename}}
 | 命令 | 说明 |
 |---|---|
 | `:VerilogIndent [3\|4]` | 设置 Verilog / SystemVerilog 缩进宽度（默认 4 空格），见[Verilog SystemVerilog](#verilog-systemverilog) |
-| `:Vdfmt` | Verilog 信号声明规范化 + 对齐（可视范围，也可用 `:10,20Vdfmt` 指定范围）；纯注释行、`)` 收尾行不参与 |
+| `:Vdfmt` | Verilog 信号声明规范化 + 固定列对齐（缩进 4 格 / 位宽 17 列 / 端口名 41 列 / 注释 81 列；可视范围，也可用 `:10,20Vdfmt` 指定范围）；纯注释行、多声明行、`)` 收尾行不参与 |
 | `:Tabspace` | Tabularize 按空格对齐（可视范围） |
 | `:NC [起始号]` | 选区列插入递增序号 |
 | `:DiffOrig` | 新开分屏与原文件做 diff，看当前改动 |

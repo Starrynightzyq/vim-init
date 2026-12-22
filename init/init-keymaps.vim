@@ -390,6 +390,13 @@ function! s:VdfmtIsDecl(code) abort
     return a:code =~# '^\s*\%(wire\|reg\|logic\|input\|output\|inout\)\>'
 endfunction
 
+function! s:VdfmtPadTo(text, col) abort
+    " 把 a:text 用空格补齐到第 a:col 列，返回补齐后的前缀
+    " 若已经达到或超过目标列，至少保留 1 个空格
+    let gap = a:col - 1 - strdisplaywidth(a:text)
+    return a:text . repeat(' ', gap >= 0 ? gap : 1)
+endfunction
+
 function! FormatVerilogSignalDeclaration(...) abort
     " 要处理的行范围：优先用 :Vdfmt 带进来的 range，没有则退回 visual 标记
     if a:0 >= 2
@@ -428,19 +435,11 @@ function! FormatVerilogSignalDeclaration(...) abort
         let code = substitute(code,
                     \ '^\s*\(wire\|reg\|logic\|input\|output\|inout\)', indent . '\1', '')
 
-        " 步骤2：关键字之间的空格对齐
-        let code = substitute(code, 'input\s\+wire', 'input  wire', '')
-        let code = substitute(code, 'output\s\+wire', 'output wire', '')
-        let code = substitute(code, 'output\s\+reg', 'output reg', '')
-        let code = substitute(code, 'wire\s\+\[', 'wire [', '')
-        let code = substitute(code, 'reg\s\+\[', 'reg  [', '')
-        let code = substitute(code, 'logic\s\+\[', 'logic [', '')
-
-        " 步骤3：去掉 [ ] 内部的空格
+        " 步骤2：去掉 [ ] 内部的空格
         let code = substitute(code, '\[\(\%(\]\@!.\)*\)\]',
                     \ '\=printf("[%s]", substitute(submatch(1), " ", "", "g"))', 'g')
 
-        " 步骤4：拆出结尾的 ; 或 ,
+        " 步骤3：拆出结尾的 ; 或 ,
         let delim = ''
         if code =~ '[,;]$'
             let delim = code[-1:]
@@ -452,18 +451,34 @@ function! FormatVerilogSignalDeclaration(...) abort
             continue
         endif
 
-        let tokens = split(code)
+        let trimmed = substitute(code, '^\s\+', '', '')
+        let tokens = split(trimmed)
         if len(tokens) < 2
             continue
         endif
 
         let name = tokens[-1]
-        let type = substitute(code[0 : strlen(code) - strlen(name) - 1], '\s\+$', '', '')
-        if type ==# ''
+        let prefix = substitute(trimmed[0 : strlen(trimmed) - strlen(name) - 1], '\s\+$', '', '')
+        if prefix ==# ''
             continue
         endif
 
-        call add(items, {'idx': i, 'type': type, 'name': name,
+        " 步骤4：拆出类型/方向部分与位宽部分（位宽从第一个 [ 开始）
+        let bidx = stridx(prefix, '[')
+        if bidx >= 0
+            let base = substitute(prefix[: bidx - 1], '\s\+$', '', '')
+            let width = prefix[bidx :]
+        else
+            let base = prefix
+            let width = ''
+        endif
+
+        " 方向关键字与线网类型之间的空格归一化，使 wire/reg/logic 落在同一列
+        let base = substitute(base, '^input\s\+', 'input  ', '')
+        let base = substitute(base, '^inout\s\+', 'inout  ', '')
+        let base = substitute(base, '^output\s\+', 'output ', '')
+
+        call add(items, {'idx': i, 'base': base, 'width': width, 'name': name,
                     \ 'delim': delim, 'comment': comment})
     endfor
 
@@ -471,24 +486,15 @@ function! FormatVerilogSignalDeclaration(...) abort
         return
     endif
 
-    " 步骤5：算出类型列、信号名列的最大宽度
-    let type_width = 0
-    let name_width = 0
+    " 步骤5：固定列对齐：缩进 4 空格（默认）、位宽 17 列、端口名 41 列、注释 81 列
     for it in items
-        let type_width = max([type_width, strwidth(it.type)])
-        let name_width = max([name_width, strwidth(it.name)])
-    endfor
-
-    " 步骤6：按列宽重新拼出每一行，注释跟在 , ; 之后
-    for it in items
-        if it.delim != ''
-            let line = printf('%-' . type_width . 's %-' . name_width . 's%s',
-                        \ it.type, it.name, it.delim)
-        else
-            let line = printf('%-' . type_width . 's %s', it.type, it.name)
+        let line = s:VdfmtPadTo(indent . it.base, 17)
+        if it.width != ''
+            let line .= it.width
         endif
+        let line = s:VdfmtPadTo(line, 41) . it.name . it.delim
         if it.comment != ''
-            let line .= ' ' . it.comment
+            let line = s:VdfmtPadTo(line, 81) . it.comment
         endif
         let newlines[it.idx] = line
     endfor
