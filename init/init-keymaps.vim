@@ -486,13 +486,17 @@ function! FormatVerilogSignalDeclaration(...) abort
         return
     endif
 
-    " 步骤5：固定列对齐：缩进 4 空格（默认）、位宽 17 列、端口名 41 列、注释 81 列
+    " 步骤5：固定列对齐：缩进（默认 4 空格）、位宽 17 列、端口名 41 列、
+    " 信号名后的 , / ; 对齐到 79 列、注释对齐到 81 列
     for it in items
         let line = s:VdfmtPadTo(indent . it.base, 17)
         if it.width != ''
             let line .= it.width
         endif
-        let line = s:VdfmtPadTo(line, 41) . it.name . it.delim
+        let line = s:VdfmtPadTo(line, 41) . it.name
+        if it.delim != ''
+            let line = s:VdfmtPadTo(line, 79) . it.delim
+        endif
         if it.comment != ''
             let line = s:VdfmtPadTo(line, 81) . it.comment
         endif
