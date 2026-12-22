@@ -277,6 +277,31 @@ let g:verilog_indent_width = 3     " 默认值 4
 
 `:Tb` 需要 Vim 带 `+python3`。
 
+**文件头模板（Verilog / SystemVerilog 共用）**
+
+`.v` 和 `.sv` 共用同一个模板文件：`~/.vim/vim-init/templates/verilog_header.tpl`（仓库内为 `templates/verilog_header.tpl`）。新建 `.v`/`.sv`、`:Tb`、`<leader>hd` 都按该模板生成文件头；插件自带的默认模板是 `~/.vim/bundles/automatic-verilog/templates/verilog_header.tpl`，`init-config.vim` 默认优先使用 vim-init 里的模板。
+
+模板里的占位符在插入时替换：
+
+| 占位符 | 替换为 | 取值 |
+|---|---|---|
+| `{{project}}` | 项目名 | `g:atv_prject`（上游变量拼写就是 `prject`，默认 `IC_Design`） |
+| `{{device}}` | 器件/工艺 | `g:atv_device`（默认 `ASIC`） |
+| `{{author}}` | 作者 | `g:atv_author` |
+| `{{email}}` | 邮箱 | `g:atv_email` |
+| `{{website}}` | 网址 | `g:atv_website` |
+| `{{company}}` | 公司名 | `g:atv_company`（默认空） |
+| `{{filename}}` | 当前文件名 | `expand('%')` |
+| `{{year}}` / `{{date}}` | 年 / `YYYY/MM/DD` | 插入时的系统时间 |
+| `{{create_time}}` / `{{last_modified}}` | `YYYY/MM/DD HH:MM` | 插入时的系统时间 |
+
+**修改方式**
+
+- 只改作者/项目等字段：在 `~/.vimrc` 设置 `g:atv_author`、`g:atv_company`、`g:atv_prject`、`g:atv_device`、`g:atv_email`、`g:atv_website`，重启 Vim 生效（这些值在插件加载时读取）。
+- 改文件头格式/增删行：直接编辑 `~/.vim/vim-init/templates/verilog_header.tpl`（或仓库的 `templates/verilog_header.tpl`），支持直接写静态内容和 `{{...}}` 占位符；行数可自由增减，新建模板与自动更新不再依赖固定行号。
+- 换用其他模板文件：在 `~/.vimrc` 中设置 `let g:atv_header_tpl = expand('~/my/verilog_header.tpl')`（未设置时按上述默认路径查找）。
+- 两个约定：首行需保留 `// +FHDR`，否则不能识别已有文件头会重复插入；`// Last Modified` 行会按保存动作自动刷新时间（`.v` 和 `.sv` 都支持），若改掉该标签文字则不再自动更新；修改记录行的日期/作者列间距是按模板原样输出的，作者名长度变化时自行调整模板里的空格。
+
 **声明与对齐**
 
 | 键位 / 命令 | 作用 |
@@ -300,10 +325,10 @@ let g:verilog_indent_width = 3     " 默认值 4
 | `<S-F7>` | `AutoWire`：按例化/`assign` 自动补齐 `wire` 声明 |
 | `<S-F8>` | `AutoDef`：`AutoWire` + `AutoReg` 合并去重声明 |
 | `<F5>` | `:RtlTree`：在侧栏按层次浏览模块（内部集成 tag，跨目录可用） |
-| `:Tb` | 生成 testbench：在当前文件基础上生成 `tb_xxx.v` 并自动加文件头 |
+| `:Tb` | 生成 testbench：在当前文件基础上生成 `tb_xxx.v` 并按文件头模板添加文件头 |
 | `<leader>al` | 插入带异步复位的 `always @(posedge clk or negedge rst_n)` 模板（`AlBpn`） |
 | `<leader>aa` | 插入组合逻辑 `always @(*)` 模板（`AlB`） |
-| `<leader>hd` | 在文件顶部插入 `// +FHDR` 文件头模板（已有则不重复加） |
+| `<leader>hd` | 按文件头模板在文件顶部插入 `// +FHDR` 文件头（已有则不重复加） |
 | `<C-F8>` | `Invert`：翻转时序波形中的信号值（写 tb 时造数据用） |
 | `<F2>` | 插入模式：插入当天日期 `YYYY/MM/DD` |
 | `<leader>//` / `<leader>/*` / `<leader>/$` | 行尾注释 / 块注释框 / 当前行注释（见[注释](#注释)） |
