@@ -446,12 +446,26 @@ function! FormatVerilogSignalDeclaration(...) abort
             let code = substitute(code[:-2], '\s\+$', '', '')
         endif
 
-        " 一行里写了多个声明（如 input wire a, b,）或空行：不参与对齐，保持原样
-        if code =~ ',' || code =~ '^\s*$'
+        " 一行里写了多个声明（如 input wire a, b,）、带内联赋值（wire x = ...;）
+        " 或空行：不参与对齐，保持原样
+        if code =~ ',' || code =~ '=' || code =~ '/\*' || code =~ '^\s*$'
             continue
         endif
 
         let trimmed = substitute(code, '^\s\+', '', '')
+
+        " 拆出尾部的数组维度（如 mem [0:255]、mem [0:15][0:7]），
+        " 它们跟在信号名后面输出，不当作名字的一部分参与列对齐
+        let dims = ''
+        while trimmed =~ '\[\%([^]]*\)\]$'
+            let m = matchlist(trimmed, '^\(.*\S\)\s*\(\[\%([^]]*\)\]\)$')
+            if empty(m)
+                break
+            endif
+            let dims = m[2] . dims
+            let trimmed = substitute(m[1], '\s\+$', '', '')
+        endwhile
+
         let tokens = split(trimmed)
         if len(tokens) < 2
             continue
@@ -479,7 +493,7 @@ function! FormatVerilogSignalDeclaration(...) abort
         let base = substitute(base, '^output\s\+', 'output ', '')
 
         call add(items, {'idx': i, 'base': base, 'width': width, 'name': name,
-                    \ 'delim': delim, 'comment': comment})
+                    \ 'dims': dims, 'delim': delim, 'comment': comment})
     endfor
 
     if empty(items)
@@ -494,6 +508,9 @@ function! FormatVerilogSignalDeclaration(...) abort
             let line .= it.width
         endif
         let line = s:VdfmtPadTo(line, 41) . it.name
+        if it.dims != ''
+            let line .= ' ' . it.dims
+        endif
         if it.delim != ''
             let line = s:VdfmtPadTo(line, 79) . it.delim
         endif

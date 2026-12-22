@@ -339,7 +339,7 @@ endmodule // {{modulename}}
 | `<leader>i` | 声明为 `input x,` |
 | `<leader>ow` / `<leader>dor` | 声明为 `output wire x,` / `output reg x,` |
 | `<F6>` ~ `<F9>` | 对齐（同[对齐与表格](#对齐与表格)） |
-| `:Vdfmt` | 选中多行后：把 `input wire`、`output reg`、`wire [`、`reg  [` 等写法规范化，去掉 `[ ]` 内多余空格，并固定列对齐：每行缩进 4 空格（跟随 `g:verilog_indent_width`）、位宽 `[ ]` 对齐第 17 列、端口名对齐第 41 列、信号名后的 `,` / `;` 对齐第 79 列、`//` 注释对齐第 81 列；注释原样保留（不修改注释内任何字符） |
+| `:Vdfmt` | 选中多行后：把 `input wire`、`output reg`、`wire [`、`reg  [` 等写法规范化，去掉 `[ ]` 内多余空格，并固定列对齐：每行缩进 4 空格（跟随 `g:verilog_indent_width`）、位宽 `[ ]` 对齐第 17 列、信号名对齐第 41 列、信号名后的 `,` / `;` 对齐第 79 列、`//` 注释对齐第 81 列；端口声明与模块内部 `wire`/`reg`/`logic` 定义同样处理，数组维度（如 `mem [0:255]`）跟在信号名后；注释原样保留（不修改注释内任何字符） |
 | `:Tabspace` | 选中多行后：用 Tabularize 按"空格+非空格"边界对齐（`Tabularize / [^ ]/l0`） |
 | `:NC [起始号]` | 在第一个或某列插入递增序号（默认从 0 开始），用于批量生成例化名/位号 |
 
@@ -380,7 +380,7 @@ endmodule // {{modulename}}
 | 命令 | 说明 |
 |---|---|
 | `:VerilogIndent [3\|4]` | 设置 Verilog / SystemVerilog 缩进宽度（默认 4 空格），见[Verilog SystemVerilog](#verilog-systemverilog) |
-| `:Vdfmt` | Verilog 信号声明规范化 + 固定列对齐（缩进 4 格 / 位宽 17 列 / 端口名 41 列 / `,` `;` 79 列 / 注释 81 列；可视范围，也可用 `:10,20Vdfmt` 指定范围）；纯注释行、多声明行、`)` 收尾行不参与 |
+| `:Vdfmt` | Verilog 信号声明规范化 + 固定列对齐（缩进 4 格 / 位宽 17 列 / 信号名 41 列 / `,` `;` 79 列 / 注释 81 列；可视范围，也可用 `:10,20Vdfmt` 指定范围）；端口声明和模块内部 `wire`/`reg`/`logic` 定义均处理；纯注释行、多声明行、带内联赋值（`wire x = ...;`）、块注释行、`)` 收尾行不参与 |
 | `:Tabspace` | Tabularize 按空格对齐（可视范围） |
 | `:NC [起始号]` | 选区列插入递增序号 |
 | `:DiffOrig` | 新开分屏与原文件做 diff，看当前改动 |
