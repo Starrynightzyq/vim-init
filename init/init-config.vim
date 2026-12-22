@@ -183,3 +183,12 @@ augroup InitFileTypesGroup
 augroup END
 
 
+"----------------------------------------------------------------------
+" automatic-verilog 文件头模板（Verilog / SystemVerilog 共用）
+" 模板文件：templates/verilog_header.tpl，占位符见 README
+"----------------------------------------------------------------------
+let s:verilog_header_tpl = fnamemodify(resolve(expand('<sfile>:p')), ':h:h') . '/templates/verilog_header.tpl'
+if !exists('g:atv_header_tpl') && filereadable(s:verilog_header_tpl)
+	let g:atv_header_tpl = s:verilog_header_tpl
+endif
+unlet s:verilog_header_tpl
