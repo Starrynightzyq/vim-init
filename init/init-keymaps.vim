@@ -390,11 +390,12 @@ function! s:VdfmtIsDecl(code) abort
     return a:code =~# '^\s*\%(wire\|reg\|logic\|input\|output\|inout\)\>'
 endfunction
 
-function! s:VdfmtPadTo(text, col) abort
+function! s:VdfmtPadTo(text, col, ...) abort
     " 把 a:text 用空格补齐到第 a:col 列，返回补齐后的前缀
-    " 若已经达到或超过目标列，至少保留 1 个空格
+    " 若已经达到或超过目标列，至少保留 a:1 个空格（默认 1）
+    let min_gap = a:0 ? a:1 : 1
     let gap = a:col - 1 - strdisplaywidth(a:text)
-    return a:text . repeat(' ', gap >= 0 ? gap : 1)
+    return a:text . repeat(' ', gap < min_gap ? min_gap : gap)
 endfunction
 
 function! FormatVerilogSignalDeclaration(...) abort
@@ -512,7 +513,8 @@ function! FormatVerilogSignalDeclaration(...) abort
             let line .= ' ' . it.dims
         endif
         if it.delim != ''
-            let line = s:VdfmtPadTo(line, 79) . it.delim
+            " 逗号/分号紧跟信号名（允许 0 空格），但始终对齐到第 79 列
+            let line = s:VdfmtPadTo(line, 79, 0) . it.delim
         endif
         if it.comment != ''
             let line = s:VdfmtPadTo(line, 81) . it.comment
