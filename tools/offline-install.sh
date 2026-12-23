@@ -137,7 +137,7 @@ do_pack() {
 	# 1) 复制配置本体（不带 .git）
 	info "复制配置本体..."
 	local item
-	for item in init.vim init plugin autoload colors syntax tools README.md LICENSE; do
+	for item in init.vim init plugin autoload colors syntax templates tools README.md LICENSE; do
 		[ -e "$repo_root/$item" ] || continue
 		cp -a "$repo_root/$item" "$pkg/vim-init/"
 	done
