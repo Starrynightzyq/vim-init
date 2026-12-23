@@ -94,10 +94,12 @@ endfunction
 
 command! -nargs=? -bar VerilogIndent call s:VerilogIndentCommand(<q-args>)
 
-let s:sid = expand('<SID>')
 augroup VerilogTab
 	au!
-	execute 'au FileType verilog,systemverilog call ' . s:sid . 'VerilogIndentApply()'
+	" 直接写 s: 调用：autocmd 会保留定义时的脚本上下文；
+	" expand('<SID>') 在部分 Vim 版本（如 8.0）里为空，会变成
+	" call VerilogIndentApply() 而报 E117
+	au FileType verilog,systemverilog call s:VerilogIndentApply()
 augroup END
 
 augroup VimTab
