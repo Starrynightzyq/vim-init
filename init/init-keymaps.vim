@@ -252,7 +252,7 @@ endif
 
 "----------------------------------------------------------------------
 "快速注释
-:nmap <C-c> <ESC><leader>c<space><CR>a
+:nmap <C-c> <ESC><leader>c<space><CR>
 :vmap <C-c> <leader>cl<CR>
 let t:RtlTreeVlogDefine = 0
 map <F5> :RtlTree<CR>

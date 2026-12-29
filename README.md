@@ -209,7 +209,7 @@ Leader 为默认的 `\`。以下按功能分类，覆盖配置里定义的全部
 
 | 键位 | 作用 |
 |---|---|
-| `<C-c>`（普通） | nerdcommenter 切换当前行注释状态，完成后回到插入模式 |
+| `<C-c>`（普通） | nerdcommenter 切换当前行注释状态，完成后光标移到下一行首个非空白字符（普通模式，不进入插入） |
 | `<C-c>`（可视） | 以左对齐方式注释选中行（`<leader>cl`） |
 | `<leader>cc` / `<leader>cu` | 注释 / 取消注释 |
 | `<leader>c<space>` | 切换注释状态 |
@@ -219,7 +219,7 @@ Leader 为默认的 `\`。以下按功能分类，覆盖配置里定义的全部
 | `gcc` / `gc{motion}` / 可视 `gc` | commentary 的注释/反注释（不依赖 nerdcommenter） |
 | `<leader>//` / `<leader>/*` / `<leader>/$` | automatic-verilog：在行尾追加注释 / 插入块注释框 / 注释当前行 |
 
-配置里设了 `g:NERDSpaceDelims = 1`（注释符后自动加空格）与 `g:NERDAltDelims_python = 1`（Python 统一用通用规则，避免双空格）。
+配置里设了 `g:NERDSpaceDelims = 1`（注释符后自动加空格），并用 `g:NERDCustomDelimiters` 把 Python 的注释符覆盖为 `#`（nerdcommenter 默认是 `# `，会与自动空格叠加成两个空格），由 `NERDSpaceDelims` 统一补一个空格。
 
 ## 对齐与表格
 
@@ -372,7 +372,7 @@ endmodule // {{modulename}}
 | 自动补全 | `AutoComplPop` 在输入时自动弹菜单；内容来自 Vim 内建 omni 补全，**需要 Vim 带 `+python3`**（否则只有关键字补全）；`<C-x><C-o>` 手动触发 omni |
 | 函数签名 | `echodoc` 在底部显示当前函数的参数列表 |
 | 括号配对 | `delimitMate` 自动补全 `(` `[` `{` 与引号 |
-| 注释 | `<C-c>` 或 `gcc`，按 `#` 注释；`g:NERDAltDelims_python = 1` 避免 Python 特有的双空格问题 |
+| 注释 | `<C-c>` 或 `gcc`，按 `#` 注释；`g:NERDCustomDelimiters` 把 Python 注释符覆盖为 `#`，避免双空格 |
 | 命名转换 | 可视选中单词后 `<C-m>`，在 `snake_case` / `CamelCase` 之间切换 |
 
 ## 自定义命令
