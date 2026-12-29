@@ -448,8 +448,15 @@ Plug 'Yggdroot/indentLine'    "display thin vertical lines
 
 " 注释的时候自动加个空格, 强迫症必配
 let g:NERDSpaceDelims = 1
-" 关闭Python特殊注释分支，统一通用规则，消除双空格bug
-let g:NERDAltDelims_python = 1
+" Python 的内置注释符是 '# '（自带一个尾随空格），再叠加 NERDSpaceDelims 会变成
+" 两个空格。此前用 g:NERDAltDelims_python = 1 规避，但 nerdcommenter 每次注释都会
+" 在 SetUp() 里重置分隔符，而 b:NERDCommenterFirstInit 只在缓冲区首次注释时清除，
+" 导致从第二次注释开始又退回 '# '（双空格）。改用官方的 g:NERDCustomDelimiters
+" 把 Python 的 left 覆盖成 '#'，由 NERDSpaceDelims 统一补一个空格。
+if !exists('g:NERDCustomDelimiters')
+	let g:NERDCustomDelimiters = {}
+endif
+let g:NERDCustomDelimiters['python'] = {'left': '#'}
 
 " indentLine, 显示缩进对齐线
 let g:indentLine_enabled = 1
