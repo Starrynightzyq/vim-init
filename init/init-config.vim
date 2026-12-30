@@ -156,6 +156,11 @@ augroup InitFileTypesGroup
 	" C/C++ 文件使用 // 作为注释
 	au FileType c,cpp setlocal commentstring=//\ %s
 
+	" Verilog/SystemVerilog 的整行注释以 // 或 /* 开头，不在 foldignore 默认的
+	" '#' 里，若写在非缩进列会把缩进折叠（fdm=indent）从中间截断；
+	" 这里把 / 和 *（以及默认的 #）加入 foldignore，让注释行继承上下文的折叠层级
+	au FileType verilog,systemverilog setlocal foldignore=#/*
+
 	" markdown 允许自动换行
 	au FileType markdown setlocal wrap
 
