@@ -82,6 +82,10 @@ bash install.sh
 
 另有 `VIM_DIR`、`VIMRC` 两个环境变量可改安装位置。
 
+**自动构建的离线包**
+
+仓库的 GitHub Actions 会每周一 09:00（北京时间）检查 `master` 是否有新提交，有则自动重新打包并发布到 [Releases](https://github.com/Starrynightzyq/vim-init/releases)（Release 说明里带更新日志），可以直接下载，无需本地打包；也可以在 Actions 页面手动触发 `Weekly Offline Release`。
+
 **服务器上的可选依赖**
 
 | 依赖 | 影响的键位/功能 | 缺失时表现 |

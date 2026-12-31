@@ -1,0 +1,142 @@
+name: Weekly Offline Release
+
+on:
+  # 每周一 01:00 UTC = 周一 09:00 北京时间
+  schedule:
+    - cron: '0 1 * * 1'
+  # 支持手动触发（例如合并重要修复后立刻出包）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # 需要完整历史：用于对比上一个 Release 的 tag 生成 changelog
+          fetch-depth: 0
+
+      - name: Check for new commits since last release
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          HEAD_SHA="$(git rev-parse HEAD)"
+          PREV_TAG="$(gh api "repos/${REPO}/releases?per_page=1" --jq '.[0].tag_name // empty' 2>/dev/null || true)"
+          echo "HEAD=${HEAD_SHA}"
+          echo "PREV_TAG=${PREV_TAG:-<none>}"
+
+          PREV_SHA=""
+          if [ -n "${PREV_TAG}" ]; then
+            PREV_SHA="$(git rev-parse -q --verify "refs/tags/${PREV_TAG}^{commit}" || true)"
+            if [ -z "${PREV_SHA}" ]; then
+              PREV_SHA="$(gh api "repos/${REPO}/git/ref/tags/${PREV_TAG}" --jq '.object.sha' 2>/dev/null || true)"
+            fi
+          fi
+
+          if [ -n "${PREV_SHA}" ] && [ "${PREV_SHA}" = "${HEAD_SHA}" ]; then
+            echo "自 ${PREV_TAG} (${PREV_SHA}) 以来没有新提交，跳过本次发布。"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "prev_tag=${PREV_TAG}" >> "$GITHUB_OUTPUT"
+
+          if [ -n "${PREV_SHA}" ] && git cat-file -e "${PREV_SHA}^{commit}" 2>/dev/null; then
+            git log --first-parent --reverse --pretty=format:'- %s (%h)' "${PREV_SHA}..HEAD" > "${RUNNER_TEMP}/changelog.md"
+          else
+            # 没有历史 Release（或 tag 不在当前历史里）：列出最近的提交
+            git log --first-parent --max-count=20 --reverse --pretty=format:'- %s (%h)' > "${RUNNER_TEMP}/changelog.md"
+          fi
+          printf '\n' >> "${RUNNER_TEMP}/changelog.md"
+          echo "----- changelog -----"
+          cat "${RUNNER_TEMP}/changelog.md"
+
+      - name: Build offline package
+        id: build
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          PACK_DATE="$(TZ=Asia/Shanghai date +%Y%m%d)"
+          ASSET="vim-init-offline-${PACK_DATE}.tar.gz"
+          bash tools/offline-install.sh pack "${GITHUB_WORKSPACE}/${ASSET}"
+          SHA256="$(sha256sum "${ASSET}" | awk '{print $1}')"
+          echo "pack_date=${PACK_DATE}" >> "$GITHUB_OUTPUT"
+          echo "asset=${ASSET}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PACK_DATE: ${{ steps.build.outputs.pack_date }}
+          ASSET: ${{ steps.build.outputs.asset }}
+          SHA256: ${{ steps.build.outputs.sha256 }}
+          PREV_TAG: ${{ steps.check.outputs.prev_tag }}
+        run: |
+          set -euo pipefail
+
+          BASE_TAG="offline-${PACK_DATE}"
+          TAG="${BASE_TAG}"
+          n=1
+          while gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; do
+            n=$((n + 1))
+            TAG="${BASE_TAG}-${n}"
+          done
+          echo "TAG=${TAG}"
+
+          export TAG
+          export RUN_DATE="$(TZ=Asia/Shanghai date '+%Y-%m-%d')"
+          export HEAD_SHA="$(git rev-parse --short HEAD)"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          tpl = Path('.github/offline-release-notes.md').read_text(encoding='utf-8')
+          prev = os.environ.get('PREV_TAG', '')
+          tag = os.environ['TAG']
+          repo = os.environ['REPO']
+
+          compare = ''
+          if prev:
+              compare = f'完整对比：https://github.com/{repo}/compare/{prev}...{tag}'
+
+          changelog_file = Path(os.environ['RUNNER_TEMP']) / 'changelog.md'
+          changelog = ''
+          if changelog_file.exists():
+              changelog = changelog_file.read_text(encoding='utf-8').strip()
+          if not changelog:
+              changelog = '- （无新提交）'
+
+          replacements = {
+              'TAG': tag,
+              'DATE': os.environ.get('RUN_DATE', ''),
+              'PACK_DATE': os.environ['PACK_DATE'],
+              'ASSET': os.environ['ASSET'],
+              'COMMIT': os.environ.get('HEAD_SHA', ''),
+              'SHA256': os.environ['SHA256'],
+              'CHANGELOG': changelog,
+              'COMPARE_LINE': compare,
+              'REPO': repo,
+              'PREV_TAG': prev,
+          }
+          for key, value in replacements.items():
+              tpl = tpl.replace('{{' + key + '}}', value)
+
+          notes = Path(os.environ['RUNNER_TEMP']) / 'release-notes.md'
+          notes.write_text(tpl, encoding='utf-8')
+          PY
+
+          gh release create "${TAG}" "${ASSET}" \
+            --repo "${REPO}" \
+            --target "${GITHUB_SHA}" \
+            --title "vim-init 离线完整包 ${TAG}" \
+            --notes-file "${RUNNER_TEMP}/release-notes.md"
